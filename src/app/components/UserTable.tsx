@@ -5,9 +5,10 @@ import { formatBytes, APP_COLORS } from '@/types/traffic';
 
 interface UserTableProps {
   users: UserTrafficSummary[];
+  useBits: boolean;
 }
 
-export default function UserTable({ users }: UserTableProps) {
+export default function UserTable({ users, useBits }: UserTableProps) {
   const maxBytes = users.length > 0 ? users[0].totalBytes : 0;
 
   return (
@@ -83,7 +84,7 @@ export default function UserTable({ users }: UserTableProps) {
                       </div>
                     </td>
                     <td className="font-mono text-[11px] text-right font-semibold">
-                      {formatBytes(user.totalBytes)}
+                      {formatBytes(user.totalBytes, useBits)}
                     </td>
                   </tr>
                 );

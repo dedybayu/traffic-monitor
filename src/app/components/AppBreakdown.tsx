@@ -12,11 +12,13 @@ import { formatBytes, APP_COLORS } from '@/types/traffic';
 
 interface AppBreakdownProps {
   data: AppTrafficSummary[];
+  useBits: boolean;
 }
 
-function CustomTooltip({ active, payload }: {
+function CustomTooltip({ active, payload, useBits }: {
   active?: boolean;
   payload?: Array<{ payload: AppTrafficSummary }>;
+  useBits?: boolean;
 }) {
   if (!active || !payload || payload.length === 0) return null;
   const item = payload[0].payload;
@@ -27,13 +29,13 @@ function CustomTooltip({ active, payload }: {
         {item.application}
       </p>
       <p className="text-xs text-base-content/70 mt-1">
-        {formatBytes(item.totalBytes)} · {item.flowCount} flows
+        {formatBytes(item.totalBytes, useBits)} · {item.flowCount} flows
       </p>
     </div>
   );
 }
 
-export default function AppBreakdown({ data }: AppBreakdownProps) {
+export default function AppBreakdown({ data, useBits }: AppBreakdownProps) {
   const totalBytes = data.reduce((sum, d) => sum + d.totalBytes, 0);
 
   // Separate "Other" from named apps, then take top 8 named apps
@@ -97,7 +99,7 @@ export default function AppBreakdown({ data }: AppBreakdownProps) {
                     />
                   ))}
                 </Pie>
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={<CustomTooltip useBits={useBits} />} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -125,7 +127,7 @@ export default function AppBreakdown({ data }: AppBreakdownProps) {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-mono text-base-content/60">
-                      {formatBytes(item.totalBytes)}
+                      {formatBytes(item.totalBytes, useBits)}
                     </span>
                     <span className="text-xs font-bold min-w-[40px] text-right" style={{ color: item.color }}>
                       {pct}%

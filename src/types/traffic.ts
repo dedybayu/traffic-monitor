@@ -123,23 +123,24 @@ export const PROTOCOL_MAP: Record<number, string> = {
   58: 'ICMPv6',
 };
 
-/** Format bytes to human readable */
-export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+/** Format bytes to human readable, optionally as bits */
+export function formatBytes(bytes: number, useBits: boolean = false): string {
+  if (bytes === 0) return useBits ? '0 b' : '0 B';
+  const val = useBits ? bytes * 8 : bytes;
+  const k = useBits ? 1000 : 1024;
+  const sizes = useBits ? ['b', 'Kb', 'Mb', 'Gb', 'Tb'] : ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(val) / Math.log(k));
+  return parseFloat((val / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
-/** Format bytes per second */
-export function formatBps(bytesPerSecond: number): string {
-  if (bytesPerSecond === 0) return '0 bps';
-  const bps = bytesPerSecond * 8; // Convert to bits
-  const k = 1000;
-  const sizes = ['bps', 'Kbps', 'Mbps', 'Gbps'];
-  const i = Math.floor(Math.log(bps) / Math.log(k));
-  return parseFloat((bps / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+/** Format bytes per second, optionally as bits per second */
+export function formatBps(bytesPerSecond: number, useBits: boolean = true): string {
+  if (bytesPerSecond === 0) return useBits ? '0 bps' : '0 Bps';
+  const val = useBits ? bytesPerSecond * 8 : bytesPerSecond;
+  const k = useBits ? 1000 : 1024;
+  const sizes = useBits ? ['bps', 'Kbps', 'Mbps', 'Gbps'] : ['Bps', 'KBps', 'MBps', 'GBps'];
+  const i = Math.floor(Math.log(val) / Math.log(k));
+  return parseFloat((val / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
 /** Format duration in ms to human readable */

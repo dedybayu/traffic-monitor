@@ -6,9 +6,10 @@ import { formatBytes, formatDuration, formatTcpFlags, APP_COLORS } from '@/types
 
 interface DetailedFlowTableProps {
   flows: ClassifiedFlow[];
+  useBits: boolean;
 }
 
-export default function DetailedFlowTable({ flows }: DetailedFlowTableProps) {
+export default function DetailedFlowTable({ flows, useBits }: DetailedFlowTableProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to top when new flows arrive
@@ -43,7 +44,8 @@ export default function DetailedFlowTable({ flows }: DetailedFlowTableProps) {
               <th className="text-[10px] uppercase tracking-wider">Time</th>
               <th className="text-[10px] uppercase tracking-wider">Src IP</th>
               <th className="text-[10px] uppercase tracking-wider">Dst IP</th>
-              <th className="text-[10px] uppercase tracking-wider text-center">Port</th>
+              <th className="text-[10px] uppercase tracking-wider text-right">Src Port</th>
+              <th className="text-[10px] uppercase tracking-wider text-left">Dst Port</th>
               <th className="text-[10px] uppercase tracking-wider text-center">Proto</th>
               <th className="text-[10px] uppercase tracking-wider text-center">Flags</th>
               <th className="text-[10px] uppercase tracking-wider text-center">Duration</th>
@@ -78,10 +80,11 @@ export default function DetailedFlowTable({ flows }: DetailedFlowTableProps) {
                     <td className="font-mono text-[11px] font-medium">
                       {flow.dstIp}
                     </td>
-                    <td className="font-mono text-[10px] text-center">
-                      <span className="text-base-content/40">{flow.srcPort}</span>
-                      <span className="mx-1">→</span>
-                      <span>{flow.dstPort}</span>
+                    <td className="font-mono text-[10px] text-right text-base-content/50">
+                      {flow.srcPort}
+                    </td>
+                    <td className="font-mono text-[10px] text-left">
+                      {flow.dstPort}
                     </td>
                     <td className="text-center">
                       <span className="badge badge-outline badge-xs font-mono opacity-70">
@@ -116,7 +119,7 @@ export default function DetailedFlowTable({ flows }: DetailedFlowTableProps) {
                       </div>
                     </td>
                     <td className="font-mono text-[11px] text-right font-bold">
-                      {formatBytes(flow.bytes)}
+                      {formatBytes(flow.bytes, useBits)}
                     </td>
                     <td className="font-mono text-[10px] text-right text-base-content/50">
                       {flow.packets}
@@ -126,7 +129,7 @@ export default function DetailedFlowTable({ flows }: DetailedFlowTableProps) {
               })
             ) : (
               <tr>
-                <td colSpan={12} className="text-center py-12 text-base-content/30">
+                <td colSpan={13} className="text-center py-12 text-base-content/30">
                   <div className="loading loading-dots loading-md mb-2"></div>
                   <p className="text-sm">Waiting for detailed flow records...</p>
                 </td>

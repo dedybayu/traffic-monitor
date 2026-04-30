@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useTrafficData } from './hooks/useTrafficData';
 import DashboardHeader from './components/DashboardHeader';
@@ -21,6 +21,8 @@ export default function DashboardPage() {
   const { lastMessage, isConnected, reconnectAttempts } = useWebSocket({
     url: wsUrl,
   });
+
+  const [useBits, setUseBits] = useState(false);
 
   const {
     data,
@@ -71,6 +73,21 @@ export default function DashboardPage() {
                 </button>
               ))}
             </div>
+            <div className="flex gap-1">
+              <span className="text-sm font-semibold opacity-50 uppercase tracking-wider mr-2">Unit:</span>
+              <button
+                onClick={() => setUseBits(false)}
+                className={`btn btn-sm ${!useBits ? 'btn-secondary' : 'btn-ghost'}`}
+              >
+                Bytes (B)
+              </button>
+              <button
+                onClick={() => setUseBits(true)}
+                className={`btn btn-sm ${useBits ? 'btn-secondary' : 'btn-ghost'}`}
+              >
+                Bits (b)
+              </button>
+            </div>
           </div>
           <div className="text-[10px] opacity-40 font-mono">
             {availableRouters.length} Mikrotik(s) detected
@@ -85,6 +102,7 @@ export default function DashboardPage() {
           activeUsers={data.stats.activeUsers}
           topApplication={data.stats.topApplication}
           totalFlows={data.stats.totalFlows}
+          useBits={useBits}
         />
       </div>
 
@@ -94,22 +112,23 @@ export default function DashboardPage() {
           <TrafficChart
             data={data.bandwidthTimeSeries}
             appSummary={data.appSummary}
+            useBits={useBits}
           />
         </div>
         <div className="lg:col-span-1">
-          <AppBreakdown data={data.appSummary} />
+          <AppBreakdown data={data.appSummary} useBits={useBits} />
         </div>
       </div>
 
       {/* Tables Row */}
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <LiveFlowTable flows={data.recentFlows} />
-        <UserTable users={data.userSummary} />
+        <LiveFlowTable flows={data.recentFlows} useBits={useBits} />
+        <UserTable users={data.userSummary} useBits={useBits} />
       </div>
 
       {/* Full Detailed Table Row */}
       <div className="mt-6">
-        <DetailedFlowTable flows={data.recentFlows} />
+        <DetailedFlowTable flows={data.recentFlows} useBits={useBits} />
       </div>
 
       {/* Footer */}

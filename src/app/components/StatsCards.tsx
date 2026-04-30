@@ -8,6 +8,7 @@ interface StatsCardsProps {
   activeUsers: number;
   topApplication: string;
   totalFlows: number;
+  useBits: boolean;
 }
 
 const cards = [
@@ -46,9 +47,10 @@ export default function StatsCards({
   activeUsers,
   topApplication,
   totalFlows,
+  useBits,
 }: StatsCardsProps) {
   const values: Record<string, string> = {
-    bandwidth: formatBps(totalBytesPerSecond),
+    bandwidth: formatBps(totalBytesPerSecond, useBits),
     users: activeUsers.toLocaleString(),
     topApp: topApplication || 'N/A',
     flows: totalFlows.toLocaleString(),

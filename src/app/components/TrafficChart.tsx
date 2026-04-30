@@ -16,13 +16,15 @@ import { formatBytes, APP_COLORS } from '@/types/traffic';
 interface TrafficChartProps {
   data: BandwidthDataPoint[];
   appSummary: AppTrafficSummary[];
+  useBits: boolean;
 }
 
 // Custom tooltip component
-function CustomTooltip({ active, payload, label }: {
+function CustomTooltip({ active, payload, label, useBits }: {
   active?: boolean;
   payload?: Array<{ name: string; value: number; color: string }>;
   label?: string;
+  useBits?: boolean;
 }) {
   if (!active || !payload || payload.length === 0) return null;
 
@@ -42,7 +44,7 @@ function CustomTooltip({ active, payload, label }: {
               <span className="text-base-content/80">{entry.name}</span>
             </div>
             <span className="font-mono font-semibold text-base-content">
-              {formatBytes(entry.value)}
+              {formatBytes(entry.value, useBits)}
             </span>
           </div>
         ))}
@@ -50,7 +52,7 @@ function CustomTooltip({ active, payload, label }: {
   );
 }
 
-export default function TrafficChart({ data, appSummary }: TrafficChartProps) {
+export default function TrafficChart({ data, appSummary, useBits }: TrafficChartProps) {
   // Get top 6 apps for stacked area
   const topApps = appSummary.slice(0, 6).map((a) => a.application);
 
@@ -90,13 +92,13 @@ export default function TrafficChart({ data, appSummary }: TrafficChartProps) {
                 axisLine={false}
               />
               <YAxis
-                tickFormatter={(v: number) => formatBytes(v)}
+                tickFormatter={(v: number) => formatBytes(v, useBits)}
                 tick={{ fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
                 width={70}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<CustomTooltip useBits={useBits} />} />
               <Legend
                 wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
                 iconType="circle"

@@ -6,9 +6,10 @@ import { formatBytes, formatDuration, APP_COLORS } from '@/types/traffic';
 
 interface LiveFlowTableProps {
   flows: ClassifiedFlow[];
+  useBits: boolean;
 }
 
-export default function LiveFlowTable({ flows }: LiveFlowTableProps) {
+export default function LiveFlowTable({ flows, useBits }: LiveFlowTableProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to top when new flows arrive
@@ -95,7 +96,7 @@ export default function LiveFlowTable({ flows }: LiveFlowTableProps) {
                       </div>
                     </td>
                     <td className="font-mono text-[11px] text-right">
-                      {formatBytes(flow.bytes)}
+                      {formatBytes(flow.bytes, useBits)}
                     </td>
                   </tr>
                 );
