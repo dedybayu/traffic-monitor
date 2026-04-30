@@ -1,168 +1,27 @@
 @import "tailwindcss";
-@plugin "daisyui" {
-  themes: dark --default, light, cyberpunk;
+@plugin "daisyui";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
 }
 
-/* ── Custom Design Tokens ─────────────────────────────── */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
 
-@layer base {
+@media (prefers-color-scheme: dark) {
   :root {
-    --color-primary: oklch(0.65 0.25 250);
-    --color-secondary: oklch(0.7 0.2 300);
-    --color-accent: oklch(0.75 0.2 170);
-    --glass-bg: oklch(0.15 0.01 250 / 0.6);
-    --glass-border: oklch(0.35 0.02 250 / 0.3);
-    --card-shadow: 0 4px 24px oklch(0 0 0 / 0.3);
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  body {
-    @apply bg-base-300 text-base-content antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
-  }
-
-  /* Smooth scrolling globally */
-  html {
-    scroll-behavior: smooth;
-  }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    @apply bg-base-300;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-base-content/20 rounded-full;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-base-content/40;
+    /* --background: #0a0a0a;
+    --foreground: #ededed; */
   }
 }
 
-/* ── Glass Card Style ─────────────────────────────────── */
-@layer components {
-  .glass-card {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: var(--card-shadow);
-    border-radius: 1rem;
-    transition: var(--transition-smooth);
-  }
-
-  .glass-card:hover {
-    border-color: oklch(0.45 0.03 250 / 0.5);
-    box-shadow: 0 8px 32px oklch(0 0 0 / 0.4);
-  }
-
-  /* Stat card animated border */
-  .stat-card {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .stat-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg,
-      oklch(0.65 0.25 250),
-      oklch(0.7 0.2 300),
-      oklch(0.75 0.2 170)
-    );
-    background-size: 200% 100%;
-    animation: shimmer 3s linear infinite;
-  }
-
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-
-  /* Pulse dot for connection status */
-  .pulse-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    animation: pulse-ring 1.5s ease-out infinite;
-    position: relative;
-  }
-
-  .pulse-dot::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    animation: pulse-ring-outer 1.5s ease-out infinite;
-  }
-
-  @keyframes pulse-ring {
-    0% { opacity: 1; }
-    50% { opacity: 0.6; }
-    100% { opacity: 1; }
-  }
-
-  @keyframes pulse-ring-outer {
-    0% { transform: scale(1); opacity: 0.5; box-shadow: 0 0 0 0 currentColor; }
-    100% { transform: scale(2.5); opacity: 0; box-shadow: 0 0 0 4px transparent; }
-  }
-
-  /* Flow row animation */
-  .flow-row-enter {
-    animation: flowSlideIn 0.3s ease-out;
-  }
-
-  @keyframes flowSlideIn {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* Glow text */
-  .glow-text {
-    text-shadow: 0 0 20px oklch(0.65 0.25 250 / 0.5);
-  }
-
-  /* Gradient text */
-  .gradient-text {
-    background: linear-gradient(135deg, oklch(0.65 0.25 250), oklch(0.75 0.2 170));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-}
-
-/* ── Recharts Custom Styles ───────────────────────────── */
-.recharts-cartesian-grid-horizontal line,
-.recharts-cartesian-grid-vertical line {
-  stroke: oklch(0.3 0.01 250 / 0.3);
-}
-
-.recharts-text {
-  fill: oklch(0.65 0.02 250) !important;
-  font-size: 11px;
-}
-
-.recharts-tooltip-wrapper {
-  outline: none;
-}
-
-/* ── Responsive Adjustments ───────────────────────────── */
-@media (max-width: 768px) {
-  .glass-card {
-    border-radius: 0.75rem;
-  }
+body {
+  /* background: var(--background);
+  color: var(--foreground); */
+  font-family: Arial, Helvetica, sans-serif;
 }

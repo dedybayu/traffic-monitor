@@ -22,7 +22,7 @@ function CustomTooltip({ active, payload }: {
   const item = payload[0].payload;
 
   return (
-    <div className="glass-card p-3 !bg-base-300/90">
+    <div className="card bg-base-100/90 shadow-md border border-base-200/50 p-3">
       <p className="text-sm font-bold" style={{ color: item.color }}>
         {item.application}
       </p>
@@ -36,16 +36,23 @@ function CustomTooltip({ active, payload }: {
 export default function AppBreakdown({ data }: AppBreakdownProps) {
   const totalBytes = data.reduce((sum, d) => sum + d.totalBytes, 0);
 
-  // Limit display to top 8, group rest as "Other"
-  const top8 = data.slice(0, 8);
-  const restBytes = data.slice(8).reduce((sum, d) => sum + d.totalBytes, 0);
-  const restFlows = data.slice(8).reduce((sum, d) => sum + d.flowCount, 0);
+  // Separate "Other" from named apps, then take top 8 named apps
+  const namedApps = data.filter((d) => d.application !== 'Other');
+  const existingOther = data.filter((d) => d.application === 'Other');
+
+  const top8 = namedApps.slice(0, 8);
+
+  // Combine remaining named apps + any existing "Other" into one "Others" entry
+  const restBytes = namedApps.slice(8).reduce((sum, d) => sum + d.totalBytes, 0)
+    + existingOther.reduce((sum, d) => sum + d.totalBytes, 0);
+  const restFlows = namedApps.slice(8).reduce((sum, d) => sum + d.flowCount, 0)
+    + existingOther.reduce((sum, d) => sum + d.flowCount, 0);
 
   const chartData = restBytes > 0
     ? [
         ...top8,
         {
-          application: 'Other',
+          application: 'Others',
           totalBytes: restBytes,
           totalPackets: 0,
           flowCount: restFlows,
@@ -55,7 +62,7 @@ export default function AppBreakdown({ data }: AppBreakdownProps) {
     : top8;
 
   return (
-    <div className="glass-card p-5" id="app-breakdown">
+    <div className="card bg-base-100 shadow-md border border-base-200/50 p-5" id="app-breakdown">
       <div className="mb-4">
         <h2 className="text-lg font-bold text-base-content">
           Application Breakdown

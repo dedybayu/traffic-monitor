@@ -54,6 +54,9 @@ export function useTrafficData() {
   const userTotalsRef = useRef<Record<string, UserTrafficSummary>>({});
   const timeSeriesRef = useRef<BandwidthDataPoint[]>([]);
 
+  // Track all application names ever seen for continuous chart lines
+  const knownAppsRef = useRef<Set<string>>(new Set());
+
   // Chart interval: periodically compute bandwidth time-series
   useEffect(() => {
     const timer = setInterval(() => {
@@ -65,6 +68,14 @@ export function useTrafficData() {
       const appBreakdown: Record<string, number> = {};
       for (const f of buffered) {
         appBreakdown[f.application] = (appBreakdown[f.application] || 0) + f.bytes;
+        knownAppsRef.current.add(f.application);
+      }
+
+      // Fill 0 for all known apps that don't have traffic this interval
+      // This prevents gaps/breaks in the stacked area chart
+      const filledBreakdown: Record<string, number> = {};
+      for (const app of knownAppsRef.current) {
+        filledBreakdown[app] = appBreakdown[app] || 0;
       }
 
       const timeStr = new Date(now).toLocaleTimeString('id-ID', {
@@ -77,7 +88,7 @@ export function useTrafficData() {
         timestamp: now,
         label: timeStr,
         totalBytes,
-        ...appBreakdown,
+        ...filledBreakdown,
       };
 
       timeSeriesRef.current = [

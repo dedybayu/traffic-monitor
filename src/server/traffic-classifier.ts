@@ -207,6 +207,10 @@ export class TrafficClassifier {
 
     const protocolName = PROTOCOL_MAP[record.protocol] || `PROTO:${record.protocol}`;
 
+    const duration = record.last_switched && record.first_switched
+      ? Math.max(0, record.last_switched - record.first_switched)
+      : 0;
+
     return {
       id: `flow-${Date.now()}-${++flowIdCounter}`,
       srcIp,
@@ -219,6 +223,12 @@ export class TrafficClassifier {
       hostname,
       application,
       timestamp: Date.now(),
+      duration,
+      tcpFlags: record.tcp_flags || 0,
+      inputInt: record.input_snmp || 0,
+      outputInt: record.output_snmp || 0,
+      tos: record.ip_tos || 0,
+      nextHop: record.ipv4_next_hop || '',
     };
   }
 

@@ -27,7 +27,7 @@ function CustomTooltip({ active, payload, label }: {
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="glass-card p-3 min-w-[180px] !bg-base-300/90">
+    <div className="card bg-base-100/90 shadow-md border border-base-200/50 p-3 min-w-[180px]">
       <p className="text-xs text-base-content/60 mb-2 font-semibold">{label}</p>
       {payload
         .filter((p) => p.value > 0)
@@ -55,7 +55,7 @@ export default function TrafficChart({ data, appSummary }: TrafficChartProps) {
   const topApps = appSummary.slice(0, 6).map((a) => a.application);
 
   return (
-    <div className="glass-card p-5" id="traffic-chart">
+    <div className="card bg-base-100 shadow-md border border-base-200/50 p-5" id="traffic-chart">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-bold text-base-content">

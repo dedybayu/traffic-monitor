@@ -14,6 +14,11 @@ export interface FlowRecord {
   in_pkts: number;
   first_switched?: number;
   last_switched?: number;
+  tcp_flags?: number;
+  input_snmp?: number;
+  output_snmp?: number;
+  ip_tos?: number;
+  ipv4_next_hop?: string;
 }
 
 /** Flow record after classification */
@@ -29,6 +34,12 @@ export interface ClassifiedFlow {
   hostname: string;        // Resolved hostname or IP
   application: string;     // "YouTube", "Instagram", etc.
   timestamp: number;       // Unix ms
+  duration: number;        // Flow duration in ms
+  tcpFlags: number;
+  inputInt: number;
+  outputInt: number;
+  tos: number;
+  nextHop: string;
 }
 
 /** Per-application bandwidth aggregation */
@@ -127,4 +138,27 @@ export function formatBps(bytesPerSecond: number): string {
   const sizes = ['bps', 'Kbps', 'Mbps', 'Gbps'];
   const i = Math.floor(Math.log(bps) / Math.log(k));
   return parseFloat((bps / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+/** Format duration in ms to human readable */
+export function formatDuration(ms: number): string {
+  if (!ms || ms === 0) return '< 1ms';
+  if (ms < 1000) return `${ms}ms`;
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return `${m}m ${s % 60}s`;
+}
+
+/** Format TCP flags decimal to string */
+export function formatTcpFlags(flags: number): string {
+  if (!flags) return '...';
+  const res: string[] = [];
+  if (flags & 0x01) res.push('FIN');
+  if (flags & 0x02) res.push('SYN');
+  if (flags & 0x04) res.push('RST');
+  if (flags & 0x08) res.push('PSH');
+  if (flags & 0x10) res.push('ACK');
+  if (flags & 0x20) res.push('URG');
+  return res.length > 0 ? res.join('|') : '...';
 }

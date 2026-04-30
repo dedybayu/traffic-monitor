@@ -23,14 +23,14 @@ export default function DashboardHeader({
   };
 
   return (
-    <header className="glass-card px-6 py-4 flex items-center justify-between">
+    <header className="card bg-base-100 shadow-md border border-base-200/50 px-6 py-4 flex flex-row items-center justify-between">
       {/* Logo & Title */}
       <div className="flex items-center gap-3">
         <div className="p-2 bg-primary/20 rounded-xl">
           <Activity className="w-6 h-6 text-primary" />
         </div>
         <div>
-          <h1 className="text-xl font-bold gradient-text tracking-tight">
+          <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent tracking-tight">
             Traffic Monitor
           </h1>
           <p className="text-xs text-base-content/50 font-medium">
@@ -45,7 +45,7 @@ export default function DashboardHeader({
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-base-300/50">
           {isConnected ? (
             <>
-              <div className="pulse-dot bg-success text-success" />
+              <div className="w-2 h-2 rounded-full bg-success animate-ping" />
               <Wifi className="w-4 h-4 text-success" />
               <span className="text-xs font-semibold text-success">
                 Connected
@@ -53,7 +53,7 @@ export default function DashboardHeader({
             </>
           ) : (
             <>
-              <div className="pulse-dot bg-error text-error" />
+              <div className="w-2 h-2 rounded-full bg-error animate-ping" />
               <WifiOff className="w-4 h-4 text-error" />
               <span className="text-xs font-semibold text-error">
                 Disconnected

@@ -76,6 +76,10 @@ export class WebSocketManager {
    * Batches flows and sends them every `broadcastIntervalMs`.
    */
   private startBroadcast(): void {
+    // Sliding window to track bytes over time for accurate bandwidth calc
+    const bandwidthWindow: { timestamp: number; bytes: number }[] = [];
+    const WINDOW_DURATION_MS = 10_000; // 10-second sliding window
+
     this.broadcastInterval = setInterval(() => {
       if (this.pendingFlows.length === 0 || this.clients.size === 0) {
         return;
@@ -83,10 +87,26 @@ export class WebSocketManager {
 
       // Take all pending flows
       const flows = this.pendingFlows.splice(0);
+      const now = Date.now();
 
       // Compute stats
       const totalBytes = flows.reduce((sum, f) => sum + f.bytes, 0);
       const uniqueSrcIps = new Set(flows.map((f) => f.srcIp));
+
+      // Add to sliding window
+      bandwidthWindow.push({ timestamp: now, bytes: totalBytes });
+
+      // Remove entries older than the window duration
+      while (bandwidthWindow.length > 0 && bandwidthWindow[0].timestamp < now - WINDOW_DURATION_MS) {
+        bandwidthWindow.shift();
+      }
+
+      // Calculate bytes/second over the sliding window
+      const windowBytes = bandwidthWindow.reduce((sum, w) => sum + w.bytes, 0);
+      const windowDuration = bandwidthWindow.length > 1
+        ? (now - bandwidthWindow[0].timestamp) / 1000
+        : this.broadcastIntervalMs / 1000;
+      const bytesPerSecond = Math.round(windowBytes / Math.max(windowDuration, 1));
 
       // Find top application by bytes
       const appBytes: Record<string, number> = {};
@@ -97,10 +117,10 @@ export class WebSocketManager {
 
       const message: DashboardData = {
         type: 'traffic_update',
-        timestamp: Date.now(),
+        timestamp: now,
         flows,
         stats: {
-          totalBytesPerSecond: Math.round(totalBytes / (this.broadcastIntervalMs / 1000)),
+          totalBytesPerSecond: bytesPerSecond,
           activeUsers: uniqueSrcIps.size,
           topApplication: topApp ? topApp[0] : 'N/A',
           totalFlows: this.totalFlowsProcessed,

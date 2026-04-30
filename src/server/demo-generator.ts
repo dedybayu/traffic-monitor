@@ -91,6 +91,11 @@ export function generateDemoFlows(count: number = 15): FlowRecord[] {
       protocol: dest.proto,
       in_bytes: bytes,
       in_pkts: packets,
+      tcp_flags: dest.proto === 6 ? randomElement([2, 16, 18, 24]) : 0, // Mock flags for TCP
+      input_snmp: randomInt(1, 10),
+      output_snmp: randomInt(1, 10),
+      ip_tos: randomElement([0, 32, 46, 184]), // Common TOS values
+      ipv4_next_hop: '10.0.0.1',
     });
   }
 

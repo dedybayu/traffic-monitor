@@ -11,7 +11,7 @@ export default function UserTable({ users }: UserTableProps) {
   const maxBytes = users.length > 0 ? users[0].totalBytes : 0;
 
   return (
-    <div className="glass-card p-5" id="user-table">
+    <div className="card bg-base-100 shadow-md border border-base-200/50 p-5" id="user-table">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-bold text-base-content">

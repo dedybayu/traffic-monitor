@@ -9,6 +9,7 @@ import TrafficChart from './components/TrafficChart';
 import AppBreakdown from './components/AppBreakdown';
 import LiveFlowTable from './components/LiveFlowTable';
 import UserTable from './components/UserTable';
+import DetailedFlowTable from './components/DetailedFlowTable';
 
 export default function DashboardPage() {
   // Determine WebSocket URL based on current window location
@@ -65,6 +66,11 @@ export default function DashboardPage() {
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <LiveFlowTable flows={data.recentFlows} />
         <UserTable users={data.userSummary} />
+      </div>
+
+      {/* Full Detailed Table Row */}
+      <div className="mt-6">
+        <DetailedFlowTable flows={data.recentFlows} />
       </div>
 
       {/* Footer */}

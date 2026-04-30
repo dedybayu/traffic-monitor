@@ -74,6 +74,11 @@ export class NetflowListener extends EventEmitter {
         in_pkts: flow.in_pkts || flow.in_packets || 0,
         first_switched: flow.first_switched,
         last_switched: flow.last_switched,
+        tcp_flags: flow.tcp_flags || 0,
+        input_snmp: flow.input_snmp || flow.input || 0,
+        output_snmp: flow.output_snmp || flow.output || 0,
+        ip_tos: flow.ip_tos || flow.tos || 0,
+        ipv4_next_hop: flow.ipv4_next_hop || flow.next_hop || '',
       };
 
       flowRecords.push(record);

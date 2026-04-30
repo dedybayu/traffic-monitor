@@ -2,7 +2,7 @@
 
 import { useRef, useEffect } from 'react';
 import type { ClassifiedFlow } from '@/types/traffic';
-import { formatBytes, APP_COLORS } from '@/types/traffic';
+import { formatBytes, formatDuration, APP_COLORS } from '@/types/traffic';
 
 interface LiveFlowTableProps {
   flows: ClassifiedFlow[];
@@ -19,7 +19,7 @@ export default function LiveFlowTable({ flows }: LiveFlowTableProps) {
   }, [flows.length]);
 
   return (
-    <div className="glass-card p-5" id="live-flow-table">
+    <div className="card bg-base-100 shadow-md border border-base-200/50 p-5" id="live-flow-table">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-bold text-base-content">
@@ -43,6 +43,7 @@ export default function LiveFlowTable({ flows }: LiveFlowTableProps) {
               <th className="text-base-content/60 font-semibold text-[11px] uppercase tracking-wider">Destination</th>
               <th className="text-base-content/60 font-semibold text-[11px] uppercase tracking-wider">Port</th>
               <th className="text-base-content/60 font-semibold text-[11px] uppercase tracking-wider">Proto</th>
+              <th className="text-base-content/60 font-semibold text-[11px] uppercase tracking-wider">Duration</th>
               <th className="text-base-content/60 font-semibold text-[11px] uppercase tracking-wider">Application</th>
               <th className="text-base-content/60 font-semibold text-[11px] uppercase tracking-wider text-right">Bytes</th>
             </tr>
@@ -79,6 +80,9 @@ export default function LiveFlowTable({ flows }: LiveFlowTableProps) {
                         {flow.protocol}
                       </span>
                     </td>
+                    <td className="font-mono text-[11px] text-base-content/60">
+                      {formatDuration(flow.duration)}
+                    </td>
                     <td>
                       <div className="flex items-center gap-1.5">
                         <div
@@ -98,7 +102,7 @@ export default function LiveFlowTable({ flows }: LiveFlowTableProps) {
               })
             ) : (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-base-content/30">
+                <td colSpan={8} className="text-center py-12 text-base-content/30">
                   <div className="loading loading-dots loading-md mb-2"></div>
                   <p className="text-sm">Waiting for flow data...</p>
                 </td>

@@ -61,7 +61,7 @@ export default function StatsCards({
         return (
           <div
             key={card.key}
-            className="glass-card stat-card p-5"
+            className="card bg-base-100 shadow-md border border-base-200/50 p-5"
             id={`stat-${card.key}`}
           >
             <div className="flex items-center justify-between mb-3">
