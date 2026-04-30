@@ -1,0 +1,130 @@
+// ============================================================
+// Shared TypeScript types for Traffic Monitor
+// Used by both server (custom server.ts) and client (React)
+// ============================================================
+
+/** Raw parsed NetFlow record from node-netflowv9 */
+export interface FlowRecord {
+  ipv4_src_addr: string;
+  ipv4_dst_addr: string;
+  l4_src_port: number;
+  l4_dst_port: number;
+  protocol: number;      // 6=TCP, 17=UDP, 1=ICMP
+  in_bytes: number;
+  in_pkts: number;
+  first_switched?: number;
+  last_switched?: number;
+}
+
+/** Flow record after classification */
+export interface ClassifiedFlow {
+  id: string;
+  srcIp: string;
+  dstIp: string;
+  srcPort: number;
+  dstPort: number;
+  protocol: string;       // "TCP" | "UDP" | "ICMP" | "OTHER"
+  bytes: number;
+  packets: number;
+  hostname: string;        // Resolved hostname or IP
+  application: string;     // "YouTube", "Instagram", etc.
+  timestamp: number;       // Unix ms
+}
+
+/** Per-application bandwidth aggregation */
+export interface AppTrafficSummary {
+  application: string;
+  totalBytes: number;
+  totalPackets: number;
+  flowCount: number;
+  color: string;
+}
+
+/** Per-user (source IP) traffic summary */
+export interface UserTrafficSummary {
+  srcIp: string;
+  totalBytes: number;
+  totalPackets: number;
+  flowCount: number;
+  topApplication: string;
+  applications: Record<string, number>; // app -> bytes
+}
+
+/** Time-series data point for bandwidth chart */
+export interface BandwidthDataPoint {
+  timestamp: number;
+  label: string;           // Formatted time label
+  totalBytes: number;
+  [app: string]: number | string; // Per-app bytes
+}
+
+/** Complete dashboard payload sent via WebSocket */
+export interface DashboardData {
+  type: 'traffic_update';
+  timestamp: number;
+  flows: ClassifiedFlow[];
+  stats: {
+    totalBytesPerSecond: number;
+    activeUsers: number;
+    topApplication: string;
+    totalFlows: number;
+  };
+}
+
+/** WebSocket message types */
+export type WSMessage =
+  | DashboardData
+  | { type: 'connection_status'; connected: boolean; clientCount: number }
+  | { type: 'collector_status'; udpListening: boolean; port: number; demo: boolean };
+
+/** Application color mapping */
+export const APP_COLORS: Record<string, string> = {
+  'YouTube': '#FF0000',
+  'Instagram': '#E4405F',
+  'Facebook': '#1877F2',
+  'TikTok': '#010101',
+  'Twitter/X': '#1DA1F2',
+  'WhatsApp': '#25D366',
+  'Netflix': '#E50914',
+  'Spotify': '#1DB954',
+  'Google': '#4285F4',
+  'GitHub': '#6e5494',
+  'Telegram': '#0088cc',
+  'Discord': '#5865F2',
+  'Twitch': '#9146FF',
+  'LinkedIn': '#0A66C2',
+  'Shopee': '#EE4D2D',
+  'Tokopedia': '#42B549',
+  'Gojek': '#00880F',
+  'Grab': '#00B14F',
+  'Other': '#6B7280',
+};
+
+/** Protocol number to name mapping */
+export const PROTOCOL_MAP: Record<number, string> = {
+  1: 'ICMP',
+  6: 'TCP',
+  17: 'UDP',
+  47: 'GRE',
+  50: 'ESP',
+  58: 'ICMPv6',
+};
+
+/** Format bytes to human readable */
+export function formatBytes(bytes: number): string {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+/** Format bytes per second */
+export function formatBps(bytesPerSecond: number): string {
+  if (bytesPerSecond === 0) return '0 bps';
+  const bps = bytesPerSecond * 8; // Convert to bits
+  const k = 1000;
+  const sizes = ['bps', 'Kbps', 'Mbps', 'Gbps'];
+  const i = Math.floor(Math.log(bps) / Math.log(k));
+  return parseFloat((bps / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
