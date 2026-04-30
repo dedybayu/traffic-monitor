@@ -10,9 +10,11 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@maxminddatabase/geolite2": "^1.0.195",
     "cross-env": "^10.1.0",
     "daisyui": "^5.5.19",
     "lucide-react": "^1.14.0",
+    "maxmind": "^5.0.6",
     "next": "16.2.4",
     "node-netflowv9": "^0.2.16",
     "react": "19.2.4",

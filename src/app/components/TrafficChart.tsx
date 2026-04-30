@@ -72,7 +72,7 @@ export default function TrafficChart({ data, appSummary, useBits }: TrafficChart
         </div>
       </div>
 
-      <div className="w-full h-[300px]">
+      <div className="w-full h-[450px]">
         {data.length > 1 ? (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
@@ -113,7 +113,7 @@ export default function TrafficChart({ data, appSummary, useBits }: TrafficChart
                   stroke={APP_COLORS[app] || APP_COLORS['Other']}
                   fill={`url(#grad-${app.replace(/[^a-zA-Z]/g, '')})`}
                   strokeWidth={2}
-                  animationDuration={300}
+                  isAnimationActive={false}
                 />
               ))}
             </AreaChart>

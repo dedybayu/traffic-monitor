@@ -6,6 +6,9 @@
 
 import { DnsCache } from './dns-cache';
 import { type FlowRecord, type ClassifiedFlow, PROTOCOL_MAP } from '../types/traffic';
+import { Reader } from '@maxmind/geoip2-node';
+import fs from 'fs';
+import path from 'path';
 
 /** Domain pattern → Application name mapping */
 const DOMAIN_PATTERNS: [RegExp, string][] = [
@@ -164,9 +167,19 @@ let flowIdCounter = 0;
 
 export class TrafficClassifier {
   private dnsCache: DnsCache;
+  private asnDb: any = null;
 
   constructor(dnsCache?: DnsCache) {
     this.dnsCache = dnsCache || new DnsCache();
+    try {
+      // Read the GeoLite2 ASN DB directly from the installed package
+      const dbPath = path.resolve(process.cwd(), 'node_modules/@maxminddatabase/geolite2/database/GeoLite2-ASN.mmdb');
+      const dbBuffer = fs.readFileSync(dbPath);
+      this.asnDb = Reader.openBuffer(dbBuffer);
+      console.log('[TrafficClassifier] MaxMind GeoLite2 ASN Database loaded successfully.');
+    } catch (err) {
+      console.warn('[TrafficClassifier] Failed to load ASN Database:', err);
+    }
   }
 
   /**
@@ -185,18 +198,46 @@ export class TrafficClassifier {
       application = ipMatch[0];
       hostname = ipMatch[1];
     } else {
-      // Layer 2: Reverse DNS lookup + domain pattern matching
+      // Layer 2: ASN Lookup (Open-Source classification)
+      let asnOrg = null;
+      if (this.asnDb) {
+        try {
+          const asnData = this.asnDb.asn(dstIp);
+          if (asnData && asnData.autonomousSystemOrganization) {
+            asnOrg = asnData.autonomousSystemOrganization;
+            const mappedApp = this.mapAsnToApp(asnOrg);
+            
+            // If mapped, use our clean name. Otherwise use the raw ASN Organization name.
+            application = mappedApp || asnOrg;
+            hostname = asnOrg; // Temporary hostname until DNS lookup
+          }
+        } catch {
+          // IP not found in ASN DB or invalid IP
+        }
+      }
+
+      // Layer 3: Reverse DNS lookup + domain pattern matching
       try {
         const hostnames = await this.dnsCache.reverseLookup(dstIp);
         if (hostnames.length > 0) {
-          hostname = hostnames[0];
-          application = this.matchDomain(hostname);
+          const dnsHostname = hostnames[0];
+          
+          // Overwrite the IP or ASN org with the actual DNS hostname
+          if (hostname === dstIp || hostname === asnOrg) {
+            hostname = dnsHostname;
+          }
+
+          // If DNS matches a known pattern, it overrides the general ASN classification
+          const domainMatch = this.matchDomain(dnsHostname);
+          if (domainMatch !== 'Other') {
+            application = domainMatch;
+          }
         }
       } catch {
         // DNS lookup failed
       }
 
-      // Layer 3: Port-based classification (fallback)
+      // Layer 4: Port-based classification (fallback)
       if (application === 'Other') {
         const portApp = PORT_APPS[record.l4_dst_port];
         if (portApp) {
@@ -254,6 +295,35 @@ export class TrafficClassifier {
       }
     }
     return 'Other';
+  }
+
+  /**
+   * Map messy ASN Organization names to clean application names
+   */
+  private mapAsnToApp(orgName: string): string | null {
+    const org = orgName.toLowerCase();
+    if (org.includes('google')) return 'Google';
+    if (org.includes('facebook') || org.includes('meta platforms')) return 'Facebook';
+    if (org.includes('netflix')) return 'Netflix';
+    if (org.includes('cloudflare')) return 'Cloudflare';
+    if (org.includes('amazon') || org.includes('aws')) return 'AWS';
+    if (org.includes('microsoft')) return 'Microsoft';
+    if (org.includes('apple')) return 'Apple';
+    if (org.includes('valve')) return 'Steam';
+    if (org.includes('akamai')) return 'Akamai CDN';
+    if (org.includes('fastly')) return 'Fastly';
+    if (org.includes('twitter')) return 'Twitter/X';
+    if (org.includes('tiktok') || org.includes('bytedance')) return 'TikTok';
+    if (org.includes('shopee') || org.includes('sea group')) return 'Shopee';
+    if (org.includes('gojek')) return 'Gojek';
+    if (org.includes('grab')) return 'Grab';
+    if (org.includes('alibaba')) return 'Alibaba';
+    if (org.includes('tencent')) return 'Tencent';
+    if (org.includes('digitalocean')) return 'DigitalOcean';
+    if (org.includes('linode')) return 'Linode';
+    if (org.includes('ovh')) return 'OVH';
+    
+    return null; // Let it fall through to raw ASN name
   }
 
   /** Get DNS cache stats */
