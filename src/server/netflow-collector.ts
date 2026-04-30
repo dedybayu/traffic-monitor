@@ -64,7 +64,9 @@ export class NetflowListener extends EventEmitter {
         continue;
       }
 
+      const routerIp = data.rinfo?.address || 'unknown';
       const record: FlowRecord = {
+        routerIp,
         ipv4_src_addr: flow.ipv4_src_addr,
         ipv4_dst_addr: flow.ipv4_dst_addr,
         l4_src_port: flow.l4_src_port || 0,

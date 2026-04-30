@@ -5,6 +5,7 @@
 
 /** Raw parsed NetFlow record from node-netflowv9 */
 export interface FlowRecord {
+  routerIp: string;        // IP address of the source router
   ipv4_src_addr: string;
   ipv4_dst_addr: string;
   l4_src_port: number;
@@ -24,6 +25,7 @@ export interface FlowRecord {
 /** Flow record after classification */
 export interface ClassifiedFlow {
   id: string;
+  routerIp: string;        // Identity of the MikroTik router
   srcIp: string;
   dstIp: string;
   srcPort: number;

@@ -80,10 +80,12 @@ export function generateDemoFlows(count: number = 15): FlowRecord[] {
   for (let i = 0; i < count; i++) {
     const dest = randomElement(SIMULATED_DESTINATIONS);
     const srcIp = randomElement(LOCAL_IPS);
+    const routerIp = randomElement(['10.0.0.1', '10.0.0.2']); // Mock two routers
     const bytes = randomInt(dest.bytesRange[0], dest.bytesRange[1]);
     const packets = Math.max(1, Math.round(bytes / randomInt(500, 1500)));
 
     flows.push({
+      routerIp,
       ipv4_src_addr: srcIp,
       ipv4_dst_addr: dest.ip,
       l4_src_port: randomInt(10000, 65535),

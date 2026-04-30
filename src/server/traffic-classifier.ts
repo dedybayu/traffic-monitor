@@ -211,8 +211,13 @@ export class TrafficClassifier {
       ? Math.max(0, record.last_switched - record.first_switched)
       : 0;
 
+    // Use a more robust unique ID to prevent React key collisions
+    const randomSuffix = Math.random().toString(36).substring(2, 7);
+    const flowId = `flow-${Date.now()}-${randomSuffix}-${++flowIdCounter}`;
+
     return {
-      id: `flow-${Date.now()}-${++flowIdCounter}`,
+      id: flowId,
+      routerIp: record.routerIp,
       srcIp,
       dstIp,
       srcPort: record.l4_src_port || 0,

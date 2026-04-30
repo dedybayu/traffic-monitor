@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useTrafficData } from './hooks/useTrafficData';
 import DashboardHeader from './components/DashboardHeader';
@@ -22,12 +22,22 @@ export default function DashboardPage() {
     url: wsUrl,
   });
 
-  const { data, processMessage } = useTrafficData();
+  const {
+    data,
+    processMessage,
+    availableRouters,
+    selectedRouter,
+    setSelectedRouter
+  } = useTrafficData();
+
+  // Track processed messages to prevent duplicate processing on re-renders
+  const lastProcessedRef = useRef<unknown>(null);
 
   // Process incoming WebSocket messages
   useEffect(() => {
-    if (lastMessage) {
+    if (lastMessage && lastMessage !== lastProcessedRef.current) {
       processMessage(lastMessage);
+      lastProcessedRef.current = lastMessage;
     }
   }, [lastMessage, processMessage]);
 
@@ -38,6 +48,35 @@ export default function DashboardPage() {
         isConnected={isConnected}
         reconnectAttempts={reconnectAttempts}
       />
+
+      {/* Router Selector Row */}
+      {availableRouters.length > 0 && (
+        <div className="mt-6 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold opacity-50 uppercase tracking-wider">Monitor:</span>
+            <div className="flex gap-1">
+              <button
+                onClick={() => setSelectedRouter('all')}
+                className={`btn btn-sm ${selectedRouter === 'all' ? 'btn-primary' : 'btn-ghost'}`}
+              >
+                All Routers
+              </button>
+              {availableRouters.map(ip => (
+                <button
+                  key={ip}
+                  onClick={() => setSelectedRouter(ip)}
+                  className={`btn btn-sm ${selectedRouter === ip ? 'btn-primary' : 'btn-ghost'}`}
+                >
+                  Router: {ip}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="text-[10px] opacity-40 font-mono">
+            {availableRouters.length} Mikrotik(s) detected
+          </div>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="mt-6">
