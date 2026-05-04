@@ -275,6 +275,7 @@ export class TrafficClassifier {
       outputInt: record.output_snmp || 0,
       tos: record.ip_tos || 0,
       nextHop: record.ipv4_next_hop || '',
+      collectorPort: record.collectorPort,
     };
   }
 

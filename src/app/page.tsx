@@ -18,9 +18,12 @@ export default function DashboardPage() {
       ? `ws://${window.location.host}/ws`
       : 'ws://localhost:3000/ws';
 
-  const { lastMessage, isConnected, reconnectAttempts } = useWebSocket({
+  const { lastMessage, isConnected, reconnectAttempts, sendMessage } = useWebSocket({
     url: wsUrl,
   });
+
+  const [currentPorts, setCurrentPorts] = useState<number[]>([]);
+  const [isDemo, setIsDemo] = useState(false);
 
   const [useBits, setUseBits] = useState(false);
 
@@ -28,8 +31,11 @@ export default function DashboardPage() {
     data,
     processMessage,
     availableRouters,
+    availablePorts,
     selectedRouter,
-    setSelectedRouter
+    setSelectedRouter,
+    selectedPort,
+    setSelectedPort
   } = useTrafficData();
 
   // Track processed messages to prevent duplicate processing on re-renders
@@ -38,10 +44,18 @@ export default function DashboardPage() {
   // Process incoming WebSocket messages
   useEffect(() => {
     if (lastMessage && lastMessage !== lastProcessedRef.current) {
+      if (lastMessage.type === 'collector_status') {
+        setCurrentPorts(lastMessage.ports);
+        setIsDemo(lastMessage.demo);
+      }
       processMessage(lastMessage);
       lastProcessedRef.current = lastMessage;
     }
   }, [lastMessage, processMessage]);
+
+  const handleSavePorts = (ports: number[]) => {
+    sendMessage({ type: 'change_ports', ports });
+  };
 
   return (
     <div className="min-h-screen p-4 md:p-6 max-w-[1600px] mx-auto">
@@ -49,6 +63,9 @@ export default function DashboardPage() {
       <DashboardHeader
         isConnected={isConnected}
         reconnectAttempts={reconnectAttempts}
+        currentPorts={currentPorts}
+        isDemo={isDemo}
+        onSavePorts={handleSavePorts}
       />
 
       {/* Router Selector Row */}
@@ -66,10 +83,38 @@ export default function DashboardPage() {
               {availableRouters.map(ip => (
                 <button
                   key={ip}
-                  onClick={() => setSelectedRouter(ip)}
+                  onClick={() => {
+                    setSelectedRouter(ip);
+                    setSelectedPort('all');
+                  }}
                   className={`btn btn-sm ${selectedRouter === ip ? 'btn-primary' : 'btn-ghost'}`}
                 >
                   Router: {ip}
+                </button>
+              ))}
+            </div>
+
+            {/* Port Selector */}
+            <div className="flex gap-1 ml-4 border-l border-base-content/10 pl-4">
+              <span className="text-sm font-semibold opacity-50 uppercase tracking-wider mr-2">Port:</span>
+              <button
+                onClick={() => {
+                  setSelectedPort('all');
+                }}
+                className={`btn btn-sm ${selectedPort === 'all' ? 'btn-primary' : 'btn-ghost'}`}
+              >
+                All
+              </button>
+              {availablePorts.map(port => (
+                <button
+                  key={port}
+                  onClick={() => {
+                    setSelectedPort(port);
+                    setSelectedRouter('all');
+                  }}
+                  className={`btn btn-sm ${selectedPort === port ? 'btn-primary' : 'btn-ghost'}`}
+                >
+                  UDP: {port}
                 </button>
               ))}
             </div>
@@ -89,8 +134,9 @@ export default function DashboardPage() {
               </button>
             </div>
           </div>
-          <div className="text-[10px] opacity-40 font-mono">
-            {availableRouters.length} Mikrotik(s) detected
+          <div className="text-[10px] opacity-40 font-mono flex flex-col items-end">
+            <span>{availableRouters.length} Mikrotik(s) detected</span>
+            <span>{availablePorts.length} Port(s) active</span>
           </div>
         </div>
       )}

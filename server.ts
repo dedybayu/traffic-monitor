@@ -17,7 +17,8 @@ import type { FlowRecord } from './src/types/traffic';
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
-const netflowPort = parseInt(process.env.NETFLOW_PORT || '2055', 10);
+const netflowPortsStr = process.env.NETFLOW_PORTS || process.env.NETFLOW_PORT || '2055';
+const initialNetflowPorts = netflowPortsStr.split(',').map(p => parseInt(p.trim(), 10)).filter(p => !isNaN(p));
 const demoMode = process.env.DEMO_MODE === 'true';
 
 // ── Bootstrap ──────────────────────────────────────────────
@@ -38,6 +39,9 @@ async function main() {
   const classifier = new TrafficClassifier(dnsCache);
   const wsManager = new WebSocketManager(server, 1000);
 
+  let netflowCollector: NetflowListener | null = null;
+  let currentPorts = initialNetflowPorts;
+
   /**
    * Process incoming flow records:
    * Parse → Classify → Broadcast via WebSocket
@@ -51,6 +55,30 @@ async function main() {
     }
   }
 
+  function startNetflowCollectors(ports: number[]) {
+    if (netflowCollector) {
+      netflowCollector.stop();
+      netflowCollector.removeAllListeners();
+    }
+
+    console.log(`[Server] 📡 Starting NetFlow collectors on UDP ports: ${ports.join(', ')}`);
+    netflowCollector = new NetflowListener({ ports });
+    netflowCollector.on('flows', (flows: FlowRecord[]) => {
+      processFlows(flows);
+    });
+    netflowCollector.start();
+    wsManager.updateStatus(ports);
+    currentPorts = ports;
+  }
+
+  // Handle commands from dashboard
+  wsManager.onCommand = (message) => {
+    if (message.type === 'change_ports' && Array.isArray(message.ports)) {
+      console.log('[Server] Changing NetFlow ports to:', message.ports);
+      startNetflowCollectors(message.ports);
+    }
+  };
+
   // ── Mode Selection ─────────────────────────────────────
   if (demoMode) {
     // Demo mode: generate fake traffic data
@@ -58,16 +86,10 @@ async function main() {
     startDemoGenerator((flows) => {
       processFlows(flows);
     }, 2000);
+    wsManager.updateStatus([]); // No ports in demo mode
   } else {
     // Production mode: listen for real NetFlow data
-    console.log(`[Server] 📡 Starting NetFlow collector on UDP port ${netflowPort}`);
-    const netflowCollector = new NetflowListener({ port: netflowPort });
-
-    netflowCollector.on('flows', (flows: FlowRecord[]) => {
-      processFlows(flows);
-    });
-
-    netflowCollector.start();
+    startNetflowCollectors(initialNetflowPorts);
   }
 
   // ── Start HTTP Server ──────────────────────────────────
@@ -79,7 +101,7 @@ async function main() {
     console.log(`  ║  Dashboard:  http://${hostname === '0.0.0.0' ? 'localhost' : hostname}:${port}         ║`);
     console.log(`  ║  WebSocket:  ws://${hostname === '0.0.0.0' ? 'localhost' : hostname}:${port}/ws        ║`);
     if (!demoMode) {
-      console.log(`  ║  NetFlow:    UDP port ${netflowPort}                     ║`);
+      console.log(`  ║  NetFlow:    UDP ports ${currentPorts.join(', ')}                 ║`);
     }
     console.log(`  ║  Mode:       ${demoMode ? '🎮 DEMO' : '📡 LIVE'}                           ║`);
     console.log('  ╚══════════════════════════════════════════════════╝');

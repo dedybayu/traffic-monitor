@@ -20,6 +20,7 @@ export interface FlowRecord {
   output_snmp?: number;
   ip_tos?: number;
   ipv4_next_hop?: string;
+  collectorPort: number;
 }
 
 /** Flow record after classification */
@@ -42,6 +43,7 @@ export interface ClassifiedFlow {
   outputInt: number;
   tos: number;
   nextHop: string;
+  collectorPort: number;
 }
 
 /** Per-application bandwidth aggregation */
@@ -88,7 +90,8 @@ export interface DashboardData {
 export type WSMessage =
   | DashboardData
   | { type: 'connection_status'; connected: boolean; clientCount: number }
-  | { type: 'collector_status'; udpListening: boolean; port: number; demo: boolean };
+  | { type: 'collector_status'; udpListening: boolean; ports: number[]; demo: boolean }
+  | { type: 'change_ports'; ports: number[] };
 
 /** Application color mapping */
 export const APP_COLORS: Record<string, string> = {

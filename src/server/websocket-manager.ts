@@ -16,6 +16,9 @@ export class WebSocketManager {
   private broadcastInterval: NodeJS.Timeout | null = null;
   private broadcastIntervalMs: number;
   private totalFlowsProcessed = 0;
+  private currentPorts: number[] = [2055];
+  
+  public onCommand?: (message: any) => void;
 
   constructor(server: HttpServer, broadcastIntervalMs: number = 1000) {
     this.broadcastIntervalMs = broadcastIntervalMs;
@@ -32,9 +35,22 @@ export class WebSocketManager {
       ws.send(JSON.stringify({
         type: 'collector_status',
         udpListening: true,
-        port: 2055,
+        ports: this.currentPorts,
         demo: process.env.DEMO_MODE === 'true',
       }));
+
+      // Listen for messages from client
+      ws.on('message', (data: string) => {
+        try {
+          const message = JSON.parse(data);
+          console.log('[WS] Received command:', message.type);
+          if (this.onCommand) {
+            this.onCommand(message);
+          }
+        } catch (err) {
+          console.error('[WS] Failed to parse client message:', err);
+        }
+      });
 
       ws.on('close', () => {
         this.clients.delete(ws);
@@ -145,6 +161,17 @@ export class WebSocketManager {
         }
       }
     }
+  }
+
+  /** Update the current listening ports status */
+  updateStatus(ports: number[]): void {
+    this.currentPorts = ports;
+    this.broadcast(JSON.stringify({
+      type: 'collector_status',
+      udpListening: true,
+      ports,
+      demo: process.env.DEMO_MODE === 'true',
+    }));
   }
 
   /** Get number of connected clients */

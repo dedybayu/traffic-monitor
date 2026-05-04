@@ -13,6 +13,7 @@ interface UseWebSocketReturn {
   lastMessage: WSMessage | null;
   isConnected: boolean;
   reconnectAttempts: number;
+  sendMessage: (message: WSMessage) => void;
 }
 
 /**
@@ -92,5 +93,13 @@ export function useWebSocket({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { lastMessage, isConnected, reconnectAttempts };
+  const sendMessage = useCallback((message: WSMessage) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify(message));
+    } else {
+      console.warn('[WS] Cannot send message, WebSocket is not open');
+    }
+  }, []);
+
+  return { lastMessage, isConnected, reconnectAttempts, sendMessage };
 }

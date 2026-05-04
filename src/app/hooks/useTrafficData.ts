@@ -17,6 +17,7 @@ const CHART_INTERVAL_MS = 2000; // Chart update interval
 
 export interface TrafficDataState extends TrafficDataStateBase {
   availableRouters: string[];
+  availablePorts: number[];
 }
 
 interface TrafficDataStateBase {
@@ -51,11 +52,13 @@ const INITIAL_BASE_STATE: TrafficDataStateBase = {
  */
 export function useTrafficData() {
   const [selectedRouter, setSelectedRouter] = useState<string | 'all'>('all');
+  const [selectedPort, setSelectedPort] = useState<number | 'all'>('all');
   const [availableRouters, setAvailableRouters] = useState<string[]>([]);
+  const [availablePorts, setAvailablePorts] = useState<number[]>([]);
   const [data, setData] = useState<TrafficDataStateBase>(INITIAL_BASE_STATE);
 
-  // Aggregates stored per router IP + 'all'
-  const routerDataRef = useRef<Record<string, {
+  // Aggregates stored per target (e.g., 'router:192.168.1.1', 'port:2055', or 'all')
+  const targetDataRef = useRef<Record<string, {
     flowBuffer: ClassifiedFlow[];
     allFlows: ClassifiedFlow[];
     appTotals: Record<string, { bytes: number; packets: number; count: number }>;
@@ -63,6 +66,7 @@ export function useTrafficData() {
     timeSeries: BandwidthDataPoint[];
     knownApps: Set<string>;
     stats: TrafficDataStateBase['stats'];
+    routers?: Set<string>; // Only for port targets
   }>>({
     all: {
       flowBuffer: [],
@@ -75,10 +79,13 @@ export function useTrafficData() {
     }
   });
 
-  // Ensure router entry exists
-  const getRouterRef = (routerIp: string) => {
-    if (!routerDataRef.current[routerIp]) {
-      routerDataRef.current[routerIp] = {
+  // Unique ID for the current selection
+  const currentKey = selectedPort !== 'all' ? `port:${selectedPort}` : (selectedRouter !== 'all' ? `router:${selectedRouter}` : 'all');
+
+  // Ensure target entry exists
+  const getTargetRef = (key: string) => {
+    if (!targetDataRef.current[key]) {
+      targetDataRef.current[key] = {
         flowBuffer: [],
         allFlows: [],
         appTotals: {},
@@ -87,12 +94,15 @@ export function useTrafficData() {
         knownApps: new Set(),
         stats: { ...INITIAL_BASE_STATE.stats }
       };
-      setAvailableRouters(Object.keys(routerDataRef.current).filter(k => k !== 'all'));
+      
+      // Update available ports list
+      const keys = Object.keys(targetDataRef.current);
+      setAvailablePorts(keys.filter(k => k.startsWith('port:')).map(k => parseInt(k.replace('port:', ''), 10)));
     }
-    return routerDataRef.current[routerIp];
+    return targetDataRef.current[key];
   };
 
-  // Chart interval: periodically compute bandwidth time-series for ALL routers
+  // Chart interval: periodically compute bandwidth time-series for ALL targets
   useEffect(() => {
     const timer = setInterval(() => {
       const now = Date.now();
@@ -100,8 +110,8 @@ export function useTrafficData() {
         hour: '2-digit', minute: '2-digit', second: '2-digit',
       });
 
-      for (const routerIp of Object.keys(routerDataRef.current)) {
-        const rRef = routerDataRef.current[routerIp];
+      for (const key of Object.keys(targetDataRef.current)) {
+        const rRef = targetDataRef.current[key];
         const buffered = rRef.flowBuffer.splice(0);
         const totalBytes = buffered.reduce((sum, f) => sum + f.bytes, 0);
 
@@ -130,7 +140,7 @@ export function useTrafficData() {
       }
 
       // Update current view if it was the time series
-      const activeRef = routerDataRef.current[selectedRouter];
+      const activeRef = targetDataRef.current[currentKey];
       if (activeRef) {
         setData((prev) => ({
           ...prev,
@@ -140,11 +150,32 @@ export function useTrafficData() {
     }, CHART_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [selectedRouter]);
+  }, [currentKey, selectedPort]);
 
-  // Sync data when selectedRouter changes
+  // Sync data and available routers when currentKey or selectedPort changes
   useEffect(() => {
-    const activeRef = routerDataRef.current[selectedRouter];
+    const activeRef = targetDataRef.current[currentKey];
+    
+    // Update available routers based on selected port
+    const keys = Object.keys(targetDataRef.current);
+    const allRouters = keys.filter(k => k.startsWith('router:')).map(k => k.replace('router:', ''));
+    if (selectedPort !== 'all') {
+      const portRef = targetDataRef.current[`port:${selectedPort}`];
+      if (portRef && portRef.routers) {
+        const currentAvailable = Array.from(portRef.routers);
+        setAvailableRouters(currentAvailable);
+        
+        // Reset selected router if it's no longer available for this port
+        if (selectedRouter !== 'all' && !currentAvailable.includes(selectedRouter)) {
+          setSelectedRouter('all');
+        }
+      } else {
+        setAvailableRouters([]);
+      }
+    } else {
+      setAvailableRouters(allRouters);
+    }
+
     if (activeRef) {
       // Re-calculate summaries for the view
       const appSummary = Object.entries(activeRef.appTotals)
@@ -168,7 +199,7 @@ export function useTrafficData() {
         stats: activeRef.stats,
       });
     }
-  }, [selectedRouter]);
+  }, [currentKey]);
 
   /**
    * Process a WebSocket message and update segregated data.
@@ -179,20 +210,33 @@ export function useTrafficData() {
     const update = message as DashboardData;
     const flows = update.flows;
 
-    // Process for each router mentioned in the batch + 'all' aggregate
+    // Determine all targets for this batch
     const routersInBatch = new Set(flows.map(f => f.routerIp));
+    const portsInBatch = new Set(flows.map(f => f.collectorPort));
     
-    // We update 'all' and then each specific router
-    const targets = ['all', ...Array.from(routersInBatch)];
+    const targets: string[] = ['all'];
+    routersInBatch.forEach(r => targets.push(`router:${r}`));
+    portsInBatch.forEach(p => targets.push(`port:${p}`));
 
-    for (const target of targets) {
-      const rRef = getRouterRef(target);
-      const targetFlows = target === 'all' ? flows : flows.filter(f => f.routerIp === target);
+    for (const targetKey of targets) {
+      const rRef = getTargetRef(targetKey);
+      
+      let targetFlows: ClassifiedFlow[];
+      if (targetKey === 'all') {
+        targetFlows = flows;
+      } else if (targetKey.startsWith('router:')) {
+        const ip = targetKey.replace('router:', '');
+        targetFlows = flows.filter(f => f.routerIp === ip);
+      } else {
+        const port = parseInt(targetKey.replace('port:', ''), 10);
+        targetFlows = flows.filter(f => f.collectorPort === port);
+      }
+      
       if (targetFlows.length === 0) continue;
 
       rRef.flowBuffer.push(...targetFlows);
       
-      // Update recent flows, preventing duplicates by ID
+      // Update recent flows
       const existingIds = new Set(rRef.allFlows.map(f => f.id));
       const uniqueNewFlows = targetFlows.filter(f => !existingIds.has(f.id));
       
@@ -207,6 +251,12 @@ export function useTrafficData() {
         aT.packets += f.packets;
         aT.count += 1;
         rRef.appTotals[f.application] = aT;
+
+        // Track routers per port
+        if (targetKey.startsWith('port:')) {
+          if (!rRef.routers) rRef.routers = new Set();
+          rRef.routers.add(f.routerIp);
+        }
 
         // User totals
         const uT = rRef.userTotals[f.srcIp] || {
@@ -225,24 +275,34 @@ export function useTrafficData() {
         rRef.userTotals[f.srcIp] = uT;
       }
 
-      // Update stats for this target
-      if (target === 'all') {
+      // Update stats
+      if (targetKey === 'all') {
         rRef.stats = update.stats;
       } else {
-        // Approximate stats for specific router
         rRef.stats = {
           ...rRef.stats,
           totalFlows: rRef.stats.totalFlows + targetFlows.length,
           activeUsers: Object.keys(rRef.userTotals).length,
-          // totalBytesPerSecond and topApplication would ideally come from server per router
-          // but we can estimate here
         };
       }
     }
 
-    // Refresh view if current router was updated
-    if (targets.includes(selectedRouter)) {
-      const activeRef = routerDataRef.current[selectedRouter];
+    // Refresh view if current key was updated
+    if (targets.includes(currentKey)) {
+      const activeRef = targetDataRef.current[currentKey];
+      
+      // Update available routers list if it changed
+      const keys = Object.keys(targetDataRef.current);
+      const allRouters = keys.filter(k => k.startsWith('router:')).map(k => k.replace('router:', ''));
+      if (selectedPort !== 'all') {
+        const portRef = targetDataRef.current[`port:${selectedPort}`];
+        if (portRef && portRef.routers) {
+          setAvailableRouters(Array.from(portRef.routers));
+        }
+      } else {
+        setAvailableRouters(allRouters);
+      }
+
       const appSummary = Object.entries(activeRef.appTotals)
         .map(([application, d]) => ({
           application,
@@ -261,7 +321,16 @@ export function useTrafficData() {
         stats: activeRef.stats,
       }));
     }
-  }, [selectedRouter]);
+  }, [currentKey]);
 
-  return { data, processMessage, availableRouters, selectedRouter, setSelectedRouter };
+  return { 
+    data, 
+    processMessage, 
+    availableRouters, 
+    availablePorts,
+    selectedRouter, 
+    setSelectedRouter,
+    selectedPort,
+    setSelectedPort
+  };
 }

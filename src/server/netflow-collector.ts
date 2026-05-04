@@ -12,46 +12,54 @@ import type { FlowRecord } from '../types/traffic';
 const NetflowCollector = require('node-netflowv9');
 
 export interface NetflowCollectorOptions {
-  port: number;
+  ports: number[];
 }
 
 export class NetflowListener extends EventEmitter {
-  private port: number;
-  private collector: ReturnType<typeof NetflowCollector> | null = null;
+  private ports: number[];
+  private collectors: Map<number, any> = new Map();
   private flowCount = 0;
 
   constructor(options: NetflowCollectorOptions) {
     super();
-    this.port = options.port;
+    this.ports = options.ports;
   }
 
-  /**
-   * Start listening for NetFlow v9 packets on the configured UDP port.
-   */
   start(): void {
-    console.log(`[NetFlow] Starting UDP collector on port ${this.port}...`);
+    console.log(`[NetFlow] Starting UDP collectors on ports: ${this.ports.join(', ')}...`);
 
-    this.collector = NetflowCollector({ port: this.port });
-
-    this.collector.on('data', (data: NetflowPacket) => {
+    for (const port of this.ports) {
       try {
-        this.processPacket(data);
+        const collector = NetflowCollector({ port });
+        this.collectors.set(port, collector);
+
+        collector.on('data', (data: NetflowPacket) => {
+          try {
+            this.processPacket(data, port);
+          } catch (err) {
+            console.error(`[NetFlow:${port}] Error processing packet:`, err);
+          }
+        });
+
+        collector.on('template', (template: unknown) => {
+          console.log(`[NetFlow:${port}] Template received:`, JSON.stringify(template).substring(0, 200));
+        });
+
+        collector.on('error', (err: any) => {
+          console.error(`[NetFlow:${port}] Collector error:`, err);
+        });
+
+        console.log(`[NetFlow] UDP collector listening on port ${port}`);
       } catch (err) {
-        console.error('[NetFlow] Error processing packet:', err);
+        console.error(`[NetFlow] Failed to start collector on port ${port}:`, err);
       }
-    });
-
-    this.collector.on('template', (template: unknown) => {
-      console.log('[NetFlow] Template received:', JSON.stringify(template).substring(0, 200));
-    });
-
-    console.log(`[NetFlow] UDP collector listening on port ${this.port}`);
+    }
   }
 
   /**
    * Process a received NetFlow packet and extract flow records.
    */
-  private processPacket(data: NetflowPacket): void {
+  private processPacket(data: NetflowPacket, port: number): void {
     if (!data || !data.flows || !Array.isArray(data.flows)) {
       return;
     }
@@ -81,6 +89,7 @@ export class NetflowListener extends EventEmitter {
         output_snmp: (flow.output_snmp as number) || (flow.output as number) || 0,
         ip_tos: (flow.ip_tos as number) || (flow.tos as number) || 0,
         ipv4_next_hop: (flow.ipv4_next_hop as string) || (flow.next_hop as string) || '',
+        collectorPort: port,
       };
 
       flowRecords.push(record);
@@ -97,20 +106,19 @@ export class NetflowListener extends EventEmitter {
     return this.flowCount;
   }
 
-  /** Stop the collector */
+  /** Stop all collectors */
   stop(): void {
-    if (this.collector) {
-      // node-netflowv9 doesn't have a clean close method,
-      // but we can try to close the underlying socket
+    for (const [port, collector] of this.collectors.entries()) {
       try {
-        if (this.collector.server) {
-          this.collector.server.close();
+        if (collector.server) {
+          collector.server.close();
+          console.log(`[NetFlow] Stopped collector on port ${port}`);
         }
-      } catch {
-        // Ignore cleanup errors
+      } catch (err) {
+        console.error(`[NetFlow] Error stopping collector on port ${port}:`, err);
       }
-      this.collector = null;
     }
+    this.collectors.clear();
   }
 }
 
